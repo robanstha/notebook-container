@@ -1,0 +1,9 @@
+ipython
+jedi
+jupyterlab
+notebook
+numpy
+pandas
+pytz
+requests
+seaborn

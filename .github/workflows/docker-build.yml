@@ -1,0 +1,30 @@
+name: Docker build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t notebook-container:ci .
+
+      - name: Smoke test Jupyter
+        run: |
+          docker run -d --name notebook-ci -e JUPYTER_TOKEN=ci-token notebook-container:ci
+          for i in $(seq 1 30); do
+            if docker exec notebook-ci python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9999/lab?token=ci-token')"; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs notebook-ci
+          exit 1
