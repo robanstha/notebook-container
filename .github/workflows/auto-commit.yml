@@ -1,0 +1,27 @@
+name: "Run"
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "5 */2 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-commit
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Commit & Push changes
+        uses: robanstha/auto-commit@v1
+        with:
+          github_token: ${{ secrets.GH_TOKEN_AUTO }}
+          empty: true
+          message: "Auto Commit"
+          author_email: "robanstha@gmail.com"
+          author_name: "robanstha"
+          branch: "main"

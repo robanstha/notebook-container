@@ -1,22 +1,63 @@
-# Docker container for jupyter notebook
+# Notebook container
 
-Creates containerized notebook server on port 9999 with volume mounted to the parent of repository's directory so that it can access all files and directories on the same level as the repo.
+Dockerized JupyterLab server with a small scientific Python stack. The container listens on port 9999 and mounts the parent of this repository at `/projects`, so notebooks can open sibling project directories.
 
-To change the directory to mount:
-   - Change the volumes list in [docker-compose.yml](docker-compose.yml) file.
+## Quick start
 
-To change the default port, in [docker-compose.yml](docker-compose.yml) file:
-   - Change the `--port` paramter for jupyter notebook command in `command` field
-   - Change `ports` fields in my-notebook service
+```bash
+cp .env.example .env
+docker compose up --build
+```
 
+Then open the URL printed in the logs. If `JUPYTER_TOKEN` is empty, Jupyter generates a token at startup:
 
-# Steps to run jupyter notebook as a docker service
+```bash
+docker compose logs notebook
+```
 
-- Run `docker-compose build`
-- Run `docker-compose up`
+You can also use the Makefile. Run `make` or `make help` to list every target:
 
-# Notes:
+```bash
+make help
+make up
+make logs
+make token
+make down
+```
 
-- Since docker configuration `restart: always` is set, whenever the docker service is run, it starts up the notebook service.
-- To disable it, remove `restart: always` from the docker-compose.yml file
-- Since token authentication is disabled, when logging in for the first time, provide empty token in the url while opening notebook first time: [localhost:9999/tree?token=""](localhost:9999/tree?token="")
+## Configuration
+
+Copy `.env.example` to `.env` and adjust values as needed.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `JUPYTER_TOKEN` | empty | Fixed login token. Empty lets Jupyter generate one. |
+| `HOST_PORT` | `9999` | Port published on the host. Bound to `127.0.0.1`. |
+| `JUPYTER_PORT` | `9999` | Port Jupyter listens on inside the container. |
+| `JUPYTER_CMD` | `lab` | `lab` for JupyterLab or `notebook` for the classic UI. |
+| `JUPYTER_DISABLE_AUTH` | `false` | Set `true` only on a trusted local machine to skip token login. |
+| `NB_UID` / `NB_GID` | `1000` | Container user IDs. Match your host user on Linux if writes fail. |
+
+To mount a different directory, change the `volumes` entry in `docker-compose.yml`.
+
+## Useful commands
+
+```bash
+docker compose build
+docker compose up
+docker compose exec notebook bash
+docker compose down
+```
+
+The service uses `restart: unless-stopped`, so Docker starts it again after a reboot unless you stopped it yourself. Remove that line from `docker-compose.yml` if you want manual starts only.
+
+## Security notes
+
+- The published port is bound to localhost.
+- Token authentication is enabled by default.
+- The notebook process runs as a non-root user.
+- The parent-directory mount gives the container access to sibling folders. Narrow the volume if that is more access than you want.
+
+## Image contents
+
+The image is based on `python:3.14-slim` and includes JupyterLab, Notebook, IPython, pandas, NumPy, seaborn, requests, git, vim, and tree. Python packages are listed in `requirements.txt`. LDAP development libraries are installed so packages such as `python-ldap` can be added later.

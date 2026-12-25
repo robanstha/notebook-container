@@ -1,13 +1,32 @@
-version: '3.8'
 services:
-  my-notebook:
+  notebook:
     build:
       context: .
-    container_name: my-notebook
+      args:
+        NB_UID: ${NB_UID:-1000}
+        NB_GID: ${NB_GID:-1000}
+    image: notebook-container:local
+    container_name: notebook
+    init: true
     ports:
-      - '9999:9999'
+      - "127.0.0.1:${HOST_PORT:-9999}:${JUPYTER_PORT:-9999}"
     volumes:
-      - '../:/projects'
-    restart: always
+      - "../:/projects"
     working_dir: /projects
-    command: ['jupyter', 'notebook', '--ip', '*', '--port=9999', '--allow-root', '--NotebookApp.open_browser=False', '--NotebookApp.token=""', '-y']
+    environment:
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:-}
+      JUPYTER_PORT: ${JUPYTER_PORT:-9999}
+      JUPYTER_CMD: ${JUPYTER_CMD:-lab}
+      JUPYTER_DISABLE_AUTH: ${JUPYTER_DISABLE_AUTH:-false}
+      JUPYTER_ROOT_DIR: /projects
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import os,socket; s=socket.create_connection(('127.0.0.1', int(os.environ.get('JUPYTER_PORT','9999'))), 2); s.close()\"",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
