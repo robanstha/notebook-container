@@ -19,7 +19,8 @@ jobs:
       - name: Commit & Push changes
         uses: robanstha/auto-commit@v1
         with:
-          github_token: ${{ secrets.GH_TOKEN_AUTO }}
+          # Use GH_TOKEN_AUTO when that secret exists; otherwise fall back to GITHUB_TOKEN.
+          github_token: ${{ secrets.GH_TOKEN_AUTO || github.token }}
           empty: true
           message: "Auto Commit"
           author_email: "robanstha@gmail.com"
